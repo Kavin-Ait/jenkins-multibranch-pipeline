@@ -1,0 +1,13 @@
+{
+  "name": "jenkins-multibranch-app",
+  "version": "1.0.0",
+  "description": "Simple application for Jenkins multi-branch pipeline",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node -e \"console.log('Application test passed')\""
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

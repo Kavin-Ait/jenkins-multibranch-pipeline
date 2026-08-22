@@ -4,7 +4,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.get("/", (req, res) => {
-  res.send("Jenkins Multi-Branch Pipeline Application is Running!");
+  res.send("Jenkins Pipeline  is Running!");
 });
 
 app.get("/health", (req, res) => {

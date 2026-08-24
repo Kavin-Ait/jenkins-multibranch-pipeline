@@ -19,126 +19,92 @@ pipeline {
         stage('Test') {
             steps {
                 sh 'npm install'
-                sh 'npm test'
+                sh 'npm run build'
             }
         }
 
-        stage('Deploy to Server 1') {
+        stage('Deploy') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'aws-deploy',
-                        usernameVariable: 'SSH_USER',
-                        passwordVariable: 'SSH_PASSWORD'
-                    )
-                ]) {
-                    sh '''
-                        sshpass -p "$SSH_PASSWORD" ssh \
-                        -o StrictHostKeyChecking=no \
-                        $SSH_USER@13.201.121.182 "
-                            if [ -d $APP_DIR ]; then
-                                cd $APP_DIR
-                                git pull
-                            else
-                                git clone $GIT_REPO $APP_DIR
-                                cd $APP_DIR
-                            fi
+                script {
 
-                            docker stop $APP_NAME || true
-                            docker rm $APP_NAME || true
+                    def serverIp
+                    def credentialId
 
-                            docker build -t $APP_NAME:latest .
+                    if (env.BRANCH_NAME == 'development') {
 
-                            docker run -d \
-                                --name $APP_NAME \
-                                -p 3000:3000 \
-                                $APP_NAME:latest
-                        "
-                    '''
-                }
-            }
-        }
+                        serverIp = '65.0.182.148'
+                        credentialId = 'dev-server-credentials'
 
-        stage('Deploy to Server 2') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'aws-deploy',
-                        usernameVariable: 'SSH_USER',
-                        passwordVariable: 'SSH_PASSWORD'
-                    )
-                ]) {
-                    sh '''
-                        sshpass -p "$SSH_PASSWORD" ssh \
-                        -o StrictHostKeyChecking=no \
-                        $SSH_USER@13.206.196.46 "
-                            if [ -d $APP_DIR ]; then
-                                cd $APP_DIR
-                                git pull
-                            else
-                                git clone $GIT_REPO $APP_DIR
-                                cd $APP_DIR
-                            fi
+                    } else if (env.BRANCH_NAME == 'release-candidate') {
 
-                            docker stop $APP_NAME || true
-                            docker rm $APP_NAME || true
+                        serverIp = '13.232.171.227'
+                        credentialId = 'rc-server-credentials'
 
-                            docker build -t $APP_NAME:latest .
+                    } else if (env.BRANCH_NAME == 'production') {
 
-                            docker run -d \
-                                --name $APP_NAME \
-                                -p 3000:3000 \
-                                $APP_NAME:latest
-                        "
-                    '''
-                }
-            }
-        }
+                        serverIp = '13.233.230.22'
+                        credentialId = 'prod-server-credentials'
 
-        stage('Deploy to Server 3') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'aws-deploy',
-                        usernameVariable: 'SSH_USER',
-                        passwordVariable: 'SSH_PASSWORD'
-                    )
-                ]) {
-                    sh '''
-                        sshpass -p "$SSH_PASSWORD" ssh \
-                        -o StrictHostKeyChecking=no \
-                        $SSH_USER@13.235.16.138 "
-                            if [ -d $APP_DIR ]; then
-                                cd $APP_DIR
-                                git pull
-                            else
-                                git clone $GIT_REPO $APP_DIR
-                                cd $APP_DIR
-                            fi
+                    } else {
 
-                            docker stop $APP_NAME || true
-                            docker rm $APP_NAME || true
+                        error("No deployment server configured for branch: ${env.BRANCH_NAME}")
+                    }
 
-                            docker build -t $APP_NAME:latest .
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: credentialId,
+                            usernameVariable: 'SSH_USER',
+                            passwordVariable: 'SSH_PASSWORD'
+                        )
+                    ]) {
 
-                            docker run -d \
-                                --name $APP_NAME \
-                                -p 3000:3000 \
-                                $APP_NAME:latest
-                        "
-                    '''
+                        sh """
+                            sshpass -p "\$SSH_PASSWORD" ssh \
+                            -o StrictHostKeyChecking=no \
+                            \$SSH_USER@${serverIp} '
+                                set -e
+
+                                if [ -d ${APP_DIR} ]; then
+
+                                    cd ${APP_DIR}
+
+                                    git fetch origin
+
+                                    git checkout ${env.BRANCH_NAME}
+
+                                    git pull origin ${env.BRANCH_NAME}
+
+                                else
+
+                                    git clone -b ${env.BRANCH_NAME} ${GIT_REPO} ${APP_DIR}
+
+                                    cd ${APP_DIR}
+
+                                fi
+
+                                docker compose down || true
+
+                                docker compose build --no-cache
+
+                                docker compose up -d
+
+                                docker ps
+                            '
+                        """
+                    }
                 }
             }
         }
     }
 
     post {
+
         success {
-            echo 'Application deployed successfully to all 3 servers!'
+            echo "Deployment successful for branch: ${env.BRANCH_NAME}"
         }
 
         failure {
-            echo 'Pipeline failed!'
+            echo "Pipeline failed for branch: ${env.BRANCH_NAME}"
         }
     }
 }

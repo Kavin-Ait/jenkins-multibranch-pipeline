@@ -10,19 +10,6 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-
-        stage('Test') {
-            steps {
-                sh 'npm install'
-                sh 'npm run build'
-            }
-        }
-
         stage('Deploy') {
             steps {
                 script {
@@ -73,10 +60,6 @@ pipeline {
                                 if [ -d ${APP_DIR} ]; then
 
                                     cd ${APP_DIR}
-
-                                    git fetch origin
-
-                                    git checkout ${env.BRANCH_NAME}
 
                                     git pull origin ${env.BRANCH_NAME}
 

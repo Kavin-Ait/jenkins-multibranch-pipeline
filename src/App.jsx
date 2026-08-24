@@ -1,4 +1,3 @@
-jsx
 function App() {
   return (
     <div className="portfolio">
@@ -7,6 +6,7 @@ function App() {
       <nav className="navbar">
         <div className="brand">
           <div className="brand-logo">K</div>
+
           <div>
             <h3>KAVIN</h3>
             <span>DevOps Engineer</span>
@@ -218,6 +218,7 @@ function App() {
           </div>
 
           <div className="flow">
+
             <div className="flow-item">
               <div className="flow-number">01</div>
               <h4>GitHub</h4>
@@ -247,8 +248,8 @@ function App() {
               <h4>NGINX</h4>
               <p>Web Server</p>
             </div>
-          </div>
 
+          </div>
         </div>
       </section>
 

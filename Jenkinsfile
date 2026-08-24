@@ -32,23 +32,29 @@ pipeline {
 
                     if (env.BRANCH_NAME == 'development') {
 
-                        serverIp = '65.0.182.148'
+                        serverIp = env.DEV_SERVER_IP
                         credentialId = 'dev-server-credentials'
 
                     } else if (env.BRANCH_NAME == 'release-candidate') {
 
-                        serverIp = '13.232.171.227'
+                        serverIp = env.RC_SERVER_IP
                         credentialId = 'rc-server-credentials'
 
                     } else if (env.BRANCH_NAME == 'production') {
 
-                        serverIp = '13.233.230.22'
+                        serverIp = env.PROD_SERVER_IP
                         credentialId = 'prod-server-credentials'
 
                     } else {
 
                         error("No deployment server configured for branch: ${env.BRANCH_NAME}")
                     }
+
+                    if (!serverIp) {
+                        error("Server IP is not configured for branch: ${env.BRANCH_NAME}")
+                    }
+
+                    echo "Deploying ${env.BRANCH_NAME} branch to ${serverIp}"
 
                     withCredentials([
                         usernamePassword(

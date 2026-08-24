@@ -8,7 +8,7 @@ function App() {
           <div className="brand-logo">K</div>
 
           <div>
-            <h3>KAVIN</h3>
+            <h3>Kavin</h3>
             <span>DevOps Engineer</span>
           </div>
         </div>
